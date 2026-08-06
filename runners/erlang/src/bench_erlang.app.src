@@ -1,0 +1,9 @@
+{application, bench_erlang, [
+    {description, "Erlang PostgreSQL clients, behind the benchmark runner protocol"},
+    {vsn, "0.1.0"},
+    {registered, []},
+    {applications, [kernel, stdlib, minato, pgo, epgsql, thoas]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]}
+]}.

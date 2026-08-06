@@ -1,0 +1,83 @@
+{
+  "workloads": [
+    {
+      "name": "simple",
+      "mode": "simple",
+      "sql": "SELECT 1",
+      "params": [],
+      "iterations": 2000,
+      "note": "the round trip floor: one message out, nothing to bind"
+    },
+    {
+      "name": "unnamed",
+      "mode": "unnamed",
+      "sql": "SELECT $1::int4",
+      "params": [42],
+      "iterations": 2000,
+      "note": "extended protocol with nothing kept between calls"
+    },
+    {
+      "name": "cached",
+      "mode": "prepared",
+      "sql": "SELECT $1::int4",
+      "params": [42],
+      "iterations": 2000,
+      "note": "the statement kept per connection, which is what every client does by default"
+    },
+    {
+      "name": "rows_1000",
+      "mode": "prepared",
+      "sql": "SELECT i, repeat('x', 32) FROM generate_series(1, 1000) i",
+      "params": [],
+      "iterations": 400,
+      "note": "a result set that spans many reads: framing shows up here"
+    },
+    {
+      "name": "rows_5000",
+      "mode": "prepared",
+      "sql": "SELECT i, repeat('x', 32) FROM generate_series(1, 5000) i",
+      "params": [],
+      "iterations": 100,
+      "note": "the same, further along"
+    },
+    {
+      "name": "wide_row",
+      "mode": "prepared",
+      "sql": "SELECT i*1, i*2, i*3, i*4, i*5, i*6, i*7, i*8, i*9, i*10, i*11, i*12, i*13, i*14, i*15, i*16, i*17, i*18, i*19, i*20, i*21, i*22, i*23, i*24, i*25, i*26, i*27, i*28, i*29, i*30, i*31, i*32 FROM generate_series(1, 1) i",
+      "params": [],
+      "iterations": 2000,
+      "note": "one row of 32 columns: decoding rather than framing"
+    },
+    {
+      "name": "insert",
+      "mode": "prepared",
+      "sql": "INSERT INTO bench_rows (n, name) VALUES ($1, $2)",
+      "params": [1, "a"],
+      "iterations": 2000,
+      "note": "the server does real work, so the client's share shrinks"
+    },
+    {
+      "name": "concurrent",
+      "mode": "concurrent",
+      "sql": "SELECT $1::int4",
+      "params": [42],
+      "iterations": 200,
+      "workers": 8,
+      "note": "eight callers at once, one connection each"
+    }
+  ],
+  "corpus": [
+    {"sql": "SELECT 42::int4", "expect": [[42]]},
+    {"sql": "SELECT 9223372036854775807::int8", "expect": [["9223372036854775807"]], "note": "beyond what JSON carries exactly, so every client canonicalises it to a string"},
+    {"sql": "SELECT true", "expect": [[true]]},
+    {"sql": "SELECT 'hello'::text", "expect": [["hello"]]},
+    {"sql": "SELECT NULL::int4", "expect": [[null]]},
+    {"sql": "SELECT 1.5::float8", "expect": [[1.5]]},
+    {"sql": "SELECT '123.4500'::numeric", "expect": [["123.4500"]], "tolerate": ["123.45", 123.45]},
+    {"sql": "SELECT '\\x0001ff'::bytea", "expect": [["base64:AAH/"]]},
+    {"sql": "SELECT '2026-08-06'::date", "expect": [["date:2026-08-06"]]},
+    {"sql": "SELECT ARRAY[1,2,3]::int4[]", "expect": [[[1, 2, 3]]]},
+    {"sql": "SELECT 1 AS a, 2 AS b", "expect": [[1, 2]]},
+    {"sql": "SELECT i FROM generate_series(1, 3) i", "expect": [[1], [2], [3]]}
+  ]
+}
