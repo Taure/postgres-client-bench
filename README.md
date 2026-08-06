@@ -91,6 +91,21 @@ point is that you know which one you are buying.
   the runner protocol is JSON and JSON numbers cannot carry it. That is the
   harness being honest about its own limit, not a client difference.
 
+## A disclosure
+
+minato is written by the author of this benchmark, and the author is a
+co-maintainer of pgo. Two of the five clients here are therefore not measured
+at arm's length.
+
+That is a reason to read the methodology rather than the table. The correctness
+gate, the workload spec and every runner are in this repository, so a runner
+that flattered its own library, or hobbled another, would be visible in the
+diff. pgo is kept in the comparison for the same reason: dropping the slower
+of the two would be the easiest way to make a benchmark dishonest.
+
+Where the gate found a difference, it is recorded rather than smoothed - see
+pgo's `numeric` handling below.
+
 ## Adding a client
 
 Write a runner that reads one JSON request on standard input and writes one JSON
