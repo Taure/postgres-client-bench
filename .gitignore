@@ -3,3 +3,4 @@ node_modules/
 results/
 erl_crash.dump
 _checkouts/
+.venv/
