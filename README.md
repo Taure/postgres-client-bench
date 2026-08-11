@@ -93,15 +93,15 @@ point is that you know which one you are buying.
 
 ## A disclosure
 
-minato is written by the author of this benchmark, and the author is a
-co-maintainer of pgo. Two of the five clients here are therefore not measured
-at arm's length.
+minato is written by the author of this benchmark, so one of the five clients
+here is not measured at arm's length.
 
 That is a reason to read the methodology rather than the table. The correctness
 gate, the workload spec and every runner are in this repository, so a runner
 that flattered its own library, or hobbled another, would be visible in the
-diff. pgo is kept in the comparison for the same reason: dropping the slower
-of the two would be the easiest way to make a benchmark dishonest.
+diff. No client is dropped for losing, and none is left misconfigured to
+flatter minato: quietly removing or hobbling whoever the author's own library
+beats would be the easiest way to make a benchmark dishonest.
 
 Where the gate found a difference, it is recorded rather than smoothed - see
 pgo's `numeric` handling below.
