@@ -2,6 +2,10 @@
   {"name": "minato", "cwd": "../runners/erlang", "command": ["./run.sh", "minato"]},
   {"name": "pgo", "cwd": "../runners/erlang", "command": ["./run.sh", "pgo"]},
   {"name": "epgsql", "cwd": "../runners/erlang", "command": ["./run.sh", "epgsql"]},
+  {"name": "postgrex", "cwd": "../runners/elixir", "command": ["./run.sh"]},
   {"name": "node-postgres", "cwd": "../runners/node", "command": ["node", "run.mjs", "pg"]},
-  {"name": "postgres.js", "cwd": "../runners/node", "command": ["node", "run.mjs", "postgres"]}
+  {"name": "postgres.js", "cwd": "../runners/node", "command": ["node", "run.mjs", "postgres"]},
+  {"name": "psycopg", "cwd": "../runners/python", "command": ["./run.sh", "psycopg"]},
+  {"name": "asyncpg", "cwd": "../runners/python", "command": ["./run.sh", "asyncpg"]},
+  {"name": "pgx", "cwd": "../runners/go", "command": ["./run.sh"]}
 ]

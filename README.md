@@ -60,6 +60,13 @@ The server builds itself from `spec/schema.sql` on first start, and its data
 directory is tmpfs, so `docker compose down && docker compose up -d` is a clean
 slate rather than a previous run's leftovers.
 
+Five languages have to be on the machine. `.tool-versions` pins Erlang, rebar,
+Node, Elixir and Go for [mise](https://mise.jdx.dev), `runners/python` pins its
+interpreter and locks its packages for [uv](https://docs.astral.sh/uv), and each
+runner builds itself on first use. A runner spawned by the orchestrator does not
+get a login shell, so one that cannot find its toolchain on `PATH` asks mise for
+it rather than failing.
+
 `BENCH_TRIALS=5 node orchestrator/run.mjs` for more trials. Results land in
 `results/latest.json` with every sample, not just the summary.
 
@@ -75,13 +82,23 @@ an older client is visible rather than assumed.
 | [minato](https://github.com/Taure/minato) | Erlang | |
 | [pgo](https://github.com/erleans/pgo) | Erlang | always prepares, so it has no `simple` or `unnamed` number |
 | [epgsql](https://github.com/epgsql/epgsql) | Erlang | |
+| [Postgrex](https://github.com/elixir-ecto/postgrex) | Elixir | extended protocol whatever it is asked, so it has no `simple` number |
 | [node-postgres](https://github.com/brianc/node-postgres) | JavaScript | |
 | [postgres.js](https://github.com/porsager/postgres) | JavaScript | |
+| [psycopg](https://github.com/psycopg/psycopg) | Python | synchronous, so its eight concurrent callers are eight threads |
+| [asyncpg](https://github.com/MagicStack/asyncpg) | Python | its `simple` path returns a status rather than rows, which is the only path it has that skips the extended protocol |
+| [pgx](https://github.com/jackc/pgx) | Go | |
 
 A client that cannot do a workload is reported as `-` rather than approximated
 with something it does not do. `pgo` prepares every statement and offers no way
 to ask for anything else, so giving it a `simple` number would be measuring a
-path it does not have.
+path it does not have, and `Postgrex` is the same for the same reason.
+
+Two runners speak a dialect rather than the spec, because their client does:
+`psycopg` writes a placeholder as `%s` and numbers it on the way out, so `$1`
+is translated for it, and `postgres.js` takes its SQL through `unsafe` because
+that is the only way to hand it a statement it did not build itself. Both are
+translations of the same statement, not a different one.
 
 ## Differences the gate found
 

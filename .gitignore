@@ -3,3 +3,7 @@ node_modules/
 results/
 erl_crash.dump
 _checkouts/
+.venv/
+deps/
+runners/go/bench
+runners/elixir/bench_elixir
