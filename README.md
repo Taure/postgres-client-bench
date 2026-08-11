@@ -49,6 +49,45 @@ materialised table, so the server does a sequential scan and the number left
 over is mostly the client. Both are reported, because the difference between
 them is itself worth seeing.
 
+## Results
+
+Microseconds per operation, median (iqr), 5 interleaved trials, 2026-08-11.
+Lower is faster. A `-` is a client that does not have that path, not a client
+that failed.
+
+| workload | minato | pgo | epgsql | postgrex | node-postgres | postgres.js | psycopg | asyncpg | pgx |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `simple` | 285 (77) | - | 307 (92) | - | 353 (93) | 379 (105) | 364 (93) | 407 (105) | 362 (70) |
+| `unnamed` | 609 (188) | - | 663 (197) | 642 (283) | 348 (78) | 709 (219) | 383 (96) | 815 (197) | 715 (134) |
+| `cached` | 287 (74) | 422 (193) | 281 (74) | 640 (258) | 312 (105) | 345 (88) | 354 (77) | 404 (88) | 351 (61) |
+| `rows_1000` | 572 (146) | 3742 (646) | 569 (108) | 833 (239) | 692 (262) | 707 (290) | 466 (135) | 565 (84) | 482 (107) |
+| `rows_5000` | 1513 (497) | 15712 (817) | 2258 (835) | 1725 (698) | 1996 (705) | 1658 (498) | 1721 (314) | 1486 (439) | 1246 (249) |
+| `rows_table_1000` | 509 (129) | 3680 (555) | 554 (103) | 794 (240) | 698 (308) | 702 (285) | 436 (110) | 544 (74) | 456 (80) |
+| `rows_table_5000` | 1335 (566) | 15562 (688) | 1866 (461) | 1416 (339) | 1769 (645) | 1534 (659) | 1409 (223) | 1288 (265) | 1056 (389) |
+| `wide_row` | 283 (82) | 531 (184) | 323 (94) | 677 (241) | 344 (92) | 438 (173) | 397 (144) | 432 (138) | 391 (154) |
+| `insert` | 346 (164) | 640 (275) | 335 (103) | 741 (370) | 370 (170) | 388 (126) | 393 (132) | 443 (138) | 372 (103) |
+| `concurrent` | 859 (204) | 972 (261) | 1573 (373) | 1650 (412) | 843 (190) | 838 (199) | 4622 (769) | 876 (190) | 882 (183) |
+
+minato 1.0.2, pgo 0.20.0, epgsql 4.8.0, Postgrex 0.22.4, node-postgres 8.22.0,
+postgres.js 3.4.9, psycopg 3.3.4, asyncpg 0.31.0, pgx v5.10.0, against
+PostgreSQL 17 on one Linux machine over loopback.
+
+No client wins the table. pgx is fastest on the large row sets, psycopg on the
+small ones, node-postgres on a statement parsed per call, and minato on a single
+round trip and on a wide row. The interesting number is how close nine clients
+across five languages are on most workloads: for a query against a local server
+the round trip dominates, and a client can only compete for what is left.
+
+Two results are not close. pgo is six to ten times slower than everything else
+on row-heavy reads, which is what reading a header and then a payload costs once
+there are ten thousand of them. psycopg's `concurrent` is five times its own
+single-caller number because it is synchronous and its eight callers are eight
+threads.
+
+The spreads are wide - an iqr of a third of the median is normal here - so treat
+two numbers within about 10% of each other as the same number. Reproduce it
+before believing it; that is what the rest of this README is for.
+
 ## Running it
 
 ```
@@ -69,6 +108,8 @@ it rather than failing.
 
 `BENCH_TRIALS=5 node orchestrator/run.mjs` for more trials. Results land in
 `results/latest.json` with every sample, not just the summary.
+`node orchestrator/table.mjs` reads that file and prints the table above as
+markdown, so the published numbers are generated from a run rather than typed.
 
 Every run asks each client which version of itself answered, prints it, and
 records it alongside the samples. A results file that outlives the pins that
@@ -106,7 +147,7 @@ These are recorded, not fixed. A client is entitled to its own decoding; the
 point is that you know which one you are buying.
 
 - **pgo decodes `numeric` to a float.** `'123.4500'::numeric` comes back as
-  `123.45`. The other four keep the exact value the server sent, as a string or
+  `123.45`. The other eight keep the exact value the server sent, as a string or
   a decimal. Floats cannot represent every `numeric` PostgreSQL will store, so
   this is lossy for money.
 - **`int8` beyond 2^53** is canonicalised to a string by every runner, because
@@ -115,7 +156,7 @@ point is that you know which one you are buying.
 
 ## A disclosure
 
-minato is written by the author of this benchmark, so one of the five clients
+minato is written by the author of this benchmark, so one of the nine clients
 here is not measured at arm's length.
 
 That is a reason to read the methodology rather than the table. The correctness
@@ -125,8 +166,12 @@ diff. No client is dropped for losing, and none is left misconfigured to
 flatter minato: quietly removing or hobbling whoever the author's own library
 beats would be the easiest way to make a benchmark dishonest.
 
+Every client is taken from its own package registry at a pinned version, minato
+included: there is no local checkout in the loop, so the numbers below are the
+ones a clone of this repository reproduces.
+
 Where the gate found a difference, it is recorded rather than smoothed - see
-pgo's `numeric` handling below.
+pgo's `numeric` handling above.
 
 ## Adding a client
 
