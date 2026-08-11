@@ -47,6 +47,14 @@ const stats = (samples) => {
 
 const clients = CLIENTS.filter((c) => !ONLY.length || ONLY.includes(c.name));
 
+console.log(`\nversions: which build of each client answered\n`);
+const versions = {};
+for (const client of clients) {
+  const answer = await ask(client, { command: 'version' });
+  versions[client.name] = answer.version ?? 'unknown';
+  console.log(`  ${client.name.padEnd(16)} ${versions[client.name]}`);
+}
+
 console.log(`\ncorrectness gate: every client must decode the corpus the same way\n`);
 const gate = {};
 for (const client of clients) {
@@ -94,6 +102,16 @@ for (const workload of workloads) {
 
 writeFileSync(
   new URL('../results/latest.json', import.meta.url),
-  JSON.stringify({ connection: { ...connection, password: undefined }, gate, measurements }, null, 2),
+  JSON.stringify(
+    {
+      run: { at: new Date().toISOString(), trials: TRIALS },
+      versions,
+      connection: { ...connection, password: undefined },
+      gate,
+      measurements,
+    },
+    null,
+    2,
+  ),
 );
 console.log(`\nwritten to results/latest.json\n`);

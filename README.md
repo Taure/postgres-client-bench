@@ -63,6 +63,11 @@ slate rather than a previous run's leftovers.
 `BENCH_TRIALS=5 node orchestrator/run.mjs` for more trials. Results land in
 `results/latest.json` with every sample, not just the summary.
 
+Every run asks each client which version of itself answered, prints it, and
+records it alongside the samples. A results file that outlives the pins that
+produced it can still say what it measured, and a number carried forward from
+an older client is visible rather than assumed.
+
 ## Clients
 
 | Client | Language | Notes |
@@ -112,6 +117,10 @@ Write a runner that reads one JSON request on standard input and writes one JSON
 answer on standard output, then add it to `spec/clients.json`. The orchestrator
 knows nothing else about it, so a runner can be in any language. `runners/node`
 is the short one to copy.
+
+A runner answers three commands: `version` with `{"version": "..."}` and no
+connection to the server, `corpus` with the gate's answers, and `bench` with
+its samples.
 
 The two things a runner must get right: reduce rows to the canonical form
 (`base64:` for bytes, `date:YYYY-MM-DD` for dates, exact digits as a string for

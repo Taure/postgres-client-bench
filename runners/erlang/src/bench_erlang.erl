@@ -27,6 +27,8 @@ main([Client]) ->
     ok.
 
 -spec answer(atom(), map()) -> map().
+answer(Client, #{~"command" := ~"version"}) ->
+    #{version => version(Client)};
 answer(Client, #{~"command" := ~"corpus", ~"corpus" := Corpus} = Request) ->
     Connection = connection(Request),
     Session = open(Client, Connection),
@@ -259,6 +261,18 @@ close(pgo, _Pool) ->
 close(epgsql, #{conn := Conn, pool := Pool}) ->
     _ = [epgsql:close(Each) || Each <- Pool],
     epgsql:close(Conn).
+
+%%----------------------------------------------------------------------
+%% Which build answered
+%%----------------------------------------------------------------------
+
+-spec version(atom()) -> binary().
+version(Client) ->
+    _ = application:load(Client),
+    case application:get_key(Client, vsn) of
+        {ok, Vsn} -> unicode:characters_to_binary(Vsn);
+        undefined -> ~"unknown"
+    end.
 
 %%----------------------------------------------------------------------
 %% Standard input
