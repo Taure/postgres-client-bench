@@ -2,6 +2,7 @@
 // stdout. Everything language-specific lives behind that.
 import pg from 'pg';
 import postgres from 'postgres';
+import { readFileSync } from 'node:fs';
 import { argv, stdin, stdout } from 'node:process';
 
 const which = argv[2];
@@ -9,6 +10,14 @@ const request = JSON.parse(await new Promise((r) => {
   let s = ''; stdin.on('data', (c) => (s += c)); stdin.on('end', () => r(s));
 }));
 const { connection } = request;
+
+if (request.command === 'version') {
+  // Read from disk rather than import: `postgres` does not export ./package.json.
+  const manifest = new URL(`./node_modules/${which}/package.json`, import.meta.url);
+  const { version } = JSON.parse(readFileSync(manifest));
+  stdout.write(JSON.stringify({ client: which, version }) + '\n');
+  process.exit(0);
+}
 
 const canonical = (value) => {
   if (value === null || value === undefined) return null;
