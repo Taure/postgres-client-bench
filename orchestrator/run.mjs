@@ -1,7 +1,7 @@
 // Runs every client against every workload, interleaved, and reports what it
 // can defend. See README.md for why it is shaped like this.
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { argv, env } from 'node:process';
 
 const SPEC = JSON.parse(readFileSync(new URL('../spec/workloads.json', import.meta.url)));
@@ -100,6 +100,7 @@ for (const workload of workloads) {
   console.log(workload.name.padEnd(12) + cells.join(''));
 }
 
+mkdirSync(new URL('../results', import.meta.url), { recursive: true });
 writeFileSync(
   new URL('../results/latest.json', import.meta.url),
   JSON.stringify(
