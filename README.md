@@ -51,24 +51,24 @@ them is itself worth seeing.
 
 ## Results
 
-Microseconds per operation, median (iqr), 5 interleaved trials, 2026-08-11.
+Microseconds per operation, median (iqr), 5 interleaved trials, 2026-12-05.
 Lower is faster. A `-` is a client that does not have that path, not a client
 that failed.
 
 | workload | minato | pgo | epgsql | postgrex | node-postgres | postgres.js | psycopg | asyncpg | pgx |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `simple` | 285 (77) | - | 307 (92) | - | 353 (93) | 379 (105) | 364 (93) | 407 (105) | 362 (70) |
-| `unnamed` | 609 (188) | - | 663 (197) | 642 (283) | 348 (78) | 709 (219) | 383 (96) | 815 (197) | 715 (134) |
-| `cached` | 287 (74) | 422 (193) | 281 (74) | 640 (258) | 312 (105) | 345 (88) | 354 (77) | 404 (88) | 351 (61) |
-| `rows_1000` | 572 (146) | 3742 (646) | 569 (108) | 833 (239) | 692 (262) | 707 (290) | 466 (135) | 565 (84) | 482 (107) |
-| `rows_5000` | 1513 (497) | 15712 (817) | 2258 (835) | 1725 (698) | 1996 (705) | 1658 (498) | 1721 (314) | 1486 (439) | 1246 (249) |
-| `rows_table_1000` | 509 (129) | 3680 (555) | 554 (103) | 794 (240) | 698 (308) | 702 (285) | 436 (110) | 544 (74) | 456 (80) |
-| `rows_table_5000` | 1335 (566) | 15562 (688) | 1866 (461) | 1416 (339) | 1769 (645) | 1534 (659) | 1409 (223) | 1288 (265) | 1056 (389) |
-| `wide_row` | 283 (82) | 531 (184) | 323 (94) | 677 (241) | 344 (92) | 438 (173) | 397 (144) | 432 (138) | 391 (154) |
-| `insert` | 346 (164) | 640 (275) | 335 (103) | 741 (370) | 370 (170) | 388 (126) | 393 (132) | 443 (138) | 372 (103) |
-| `concurrent` | 859 (204) | 972 (261) | 1573 (373) | 1650 (412) | 843 (190) | 838 (199) | 4622 (769) | 876 (190) | 882 (183) |
+| `simple` | 323 (121) | - | 322 (112) | - | 344 (69) | 355 (79) | 333 (54) | 374 (37) | 347 (56) |
+| `unnamed` | 579 (80) | - | 619 (118) | 690 (311) | 363 (102) | 654 (160) | 360 (70) | 768 (188) | 670 (171) |
+| `cached` | 294 (83) | 456 (241) | 303 (97) | 594 (210) | 292 (78) | 326 (69) | 334 (51) | 381 (88) | 328 (50) |
+| `rows_1000` | 572 (197) | 3385 (511) | 548 (97) | 802 (185) | 645 (297) | 647 (250) | 445 (112) | 550 (95) | 476 (107) |
+| `rows_5000` | 1474 (481) | 15219 (1278) | 2005 (588) | 1614 (423) | 1773 (519) | 1677 (761) | 1667 (473) | 1500 (546) | 1210 (377) |
+| `rows_table_1000` | 510 (140) | 3382 (572) | 544 (64) | 732 (197) | 671 (248) | 667 (287) | 531 (236) | 561 (151) | 438 (61) |
+| `rows_table_5000` | 1330 (584) | 14709 (706) | 1727 (350) | 1443 (288) | 1520 (292) | 1495 (391) | 1410 (280) | 1264 (213) | 1068 (500) |
+| `wide_row` | 284 (71) | 515 (175) | 325 (83) | 660 (208) | 348 (95) | 403 (64) | 359 (41) | 393 (50) | 349 (52) |
+| `insert` | 322 (42) | 413 (100) | 329 (48) | 586 (94) | 333 (52) | 368 (77) | 354 (36) | 398 (41) | 355 (35) |
+| `concurrent` | 1177 (306) | 814 (170) | 1339 (213) | 1348 (260) | 814 (199) | 753 (154) | 4105 (443) | 890 (192) | 842 (185) |
 
-minato 1.0.2, pgo 0.20.0, epgsql 4.8.0, Postgrex 0.22.4, node-postgres 8.22.0,
+minato 1.2.3, pgo 0.20.0, epgsql 4.8.0, Postgrex 0.22.4, node-postgres 8.22.0,
 postgres.js 3.4.9, psycopg 3.3.4, asyncpg 0.31.0, pgx v5.10.0, against
 PostgreSQL 17 on one Linux machine over loopback.
 
@@ -78,11 +78,22 @@ round trip and on a wide row. The interesting number is how close nine clients
 across five languages are on most workloads: for a query against a local server
 the round trip dominates, and a client can only compete for what is left.
 
-Two results are not close. pgo is six to ten times slower than everything else
-on row-heavy reads, which is what reading a header and then a payload costs once
-there are ten thousand of them. psycopg's `concurrent` is five times its own
-single-caller number because it is synchronous and its eight callers are eight
-threads.
+Two results are not close. pgo is seven to fifteen times slower than everything
+else on row-heavy reads, which is what reading a header and then a payload costs
+once there are ten thousand of them. psycopg's `concurrent` is five times most other
+clients' because it is synchronous and its eight callers are eight threads.
+
+minato's `concurrent` is slower than it was in 1.0, 1177 against 859, while the
+other clients held or got faster. Since 1.1.3 its pool resets a connection's
+session when the caller hands it back, so the next caller cannot inherit a
+temporary table, a prepared statement, a `SET` or an open transaction from the
+last one. The reset is a round trip, and `concurrent` checks a connection out
+and back in for every query. None of the other clients here resets anything
+between callers. With the reset taken out, the same workload measured 769 on
+minato 1.2.0. It stays in, and it cannot be turned off. Since 1.2.3 the pool
+lends a connection whose reset has had time to be answered when it has one,
+which a pool with spare connections does and this workload, eight callers on
+eight connections, does not.
 
 The spreads are wide - an iqr of a third of the median is normal here - so treat
 two numbers within about 10% of each other as the same number. Reproduce it
