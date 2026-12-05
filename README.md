@@ -51,24 +51,24 @@ them is itself worth seeing.
 
 ## Results
 
-Microseconds per operation, median (iqr), 5 interleaved trials, 2026-12-04.
+Microseconds per operation, median (iqr), 5 interleaved trials, 2026-12-05.
 Lower is faster. A `-` is a client that does not have that path, not a client
 that failed.
 
 | workload | minato | pgo | epgsql | postgrex | node-postgres | postgres.js | psycopg | asyncpg | pgx |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `simple` | 296 (51) | - | 302 (52) | - | 339 (52) | 348 (41) | 336 (38) | 375 (29) | 340 (22) |
-| `unnamed` | 590 (97) | - | 596 (73) | 590 (123) | 343 (38) | 657 (97) | 357 (70) | 748 (77) | 668 (66) |
-| `cached` | 274 (32) | 375 (140) | 281 (54) | 574 (152) | 299 (65) | 341 (53) | 327 (39) | 373 (48) | 324 (30) |
-| `rows_1000` | 537 (132) | 3584 (585) | 527 (44) | 753 (149) | 607 (183) | 613 (138) | 427 (39) | 535 (39) | 459 (46) |
-| `rows_5000` | 1311 (387) | 15128 (809) | 1822 (414) | 1542 (277) | 1697 (340) | 1585 (316) | 1684 (224) | 1382 (213) | 1185 (140) |
-| `rows_table_1000` | 494 (105) | 3485 (570) | 528 (42) | 713 (132) | 595 (214) | 593 (191) | 416 (49) | 535 (19) | 437 (41) |
-| `rows_table_5000` | 1100 (388) | 14890 (812) | 1654 (436) | 1338 (253) | 1530 (270) | 1476 (288) | 1384 (133) | 1208 (129) | 977 (191) |
-| `wide_row` | 267 (39) | 457 (99) | 313 (39) | 640 (83) | 338 (50) | 397 (60) | 353 (32) | 387 (29) | 347 (33) |
-| `insert` | 322 (46) | 474 (118) | 329 (37) | 619 (144) | 335 (74) | 360 (37) | 354 (34) | 395 (27) | 357 (43) |
-| `concurrent` | 1170 (297) | 812 (148) | 1296 (212) | 1321 (275) | 770 (176) | 761 (160) | 4093 (404) | 837 (167) | 806 (159) |
+| `simple` | 323 (121) | - | 322 (112) | - | 344 (69) | 355 (79) | 333 (54) | 374 (37) | 347 (56) |
+| `unnamed` | 579 (80) | - | 619 (118) | 690 (311) | 363 (102) | 654 (160) | 360 (70) | 768 (188) | 670 (171) |
+| `cached` | 294 (83) | 456 (241) | 303 (97) | 594 (210) | 292 (78) | 326 (69) | 334 (51) | 381 (88) | 328 (50) |
+| `rows_1000` | 572 (197) | 3385 (511) | 548 (97) | 802 (185) | 645 (297) | 647 (250) | 445 (112) | 550 (95) | 476 (107) |
+| `rows_5000` | 1474 (481) | 15219 (1278) | 2005 (588) | 1614 (423) | 1773 (519) | 1677 (761) | 1667 (473) | 1500 (546) | 1210 (377) |
+| `rows_table_1000` | 510 (140) | 3382 (572) | 544 (64) | 732 (197) | 671 (248) | 667 (287) | 531 (236) | 561 (151) | 438 (61) |
+| `rows_table_5000` | 1330 (584) | 14709 (706) | 1727 (350) | 1443 (288) | 1520 (292) | 1495 (391) | 1410 (280) | 1264 (213) | 1068 (500) |
+| `wide_row` | 284 (71) | 515 (175) | 325 (83) | 660 (208) | 348 (95) | 403 (64) | 359 (41) | 393 (50) | 349 (52) |
+| `insert` | 322 (42) | 413 (100) | 329 (48) | 586 (94) | 333 (52) | 368 (77) | 354 (36) | 398 (41) | 355 (35) |
+| `concurrent` | 1177 (306) | 814 (170) | 1339 (213) | 1348 (260) | 814 (199) | 753 (154) | 4105 (443) | 890 (192) | 842 (185) |
 
-minato 1.2.2, pgo 0.20.0, epgsql 4.8.0, Postgrex 0.22.4, node-postgres 8.22.0,
+minato 1.2.3, pgo 0.20.0, epgsql 4.8.0, Postgrex 0.22.4, node-postgres 8.22.0,
 postgres.js 3.4.9, psycopg 3.3.4, asyncpg 0.31.0, pgx v5.10.0, against
 PostgreSQL 17 on one Linux machine over loopback.
 
@@ -83,14 +83,17 @@ else on row-heavy reads, which is what reading a header and then a payload costs
 once there are ten thousand of them. psycopg's `concurrent` is five times most other
 clients' because it is synchronous and its eight callers are eight threads.
 
-minato's `concurrent` is slower than it was in 1.0, 1170 against 859, while the
+minato's `concurrent` is slower than it was in 1.0, 1177 against 859, while the
 other clients held or got faster. Since 1.1.3 its pool resets a connection's
 session when the caller hands it back, so the next caller cannot inherit a
 temporary table, a prepared statement, a `SET` or an open transaction from the
 last one. The reset is a round trip, and `concurrent` checks a connection out
 and back in for every query. None of the other clients here resets anything
 between callers. With the reset taken out, the same workload measured 769 on
-minato 1.2.0. It stays in, and it cannot be turned off.
+minato 1.2.0. It stays in, and it cannot be turned off. Since 1.2.3 the pool
+lends a connection whose reset has had time to be answered when it has one,
+which a pool with spare connections does and this workload, eight callers on
+eight connections, does not.
 
 The spreads are wide - an iqr of a third of the median is normal here - so treat
 two numbers within about 10% of each other as the same number. Reproduce it
